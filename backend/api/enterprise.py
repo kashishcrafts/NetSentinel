@@ -37,10 +37,6 @@ def _audit_meta(request: Request) -> dict:
     }
 
 
-# =======================
-# ALERT ENDPOINTS
-# =======================
-
 @router.post("/alerts", response_model=AlertResponse)
 def create_alert(
     alert: AlertCreate,
@@ -198,10 +194,6 @@ def resolve_alert(
     return alert
 
 
-# =======================
-# INCIDENT ENDPOINTS
-# =======================
-
 @router.post("/incidents", response_model=IncidentResponse)
 def create_incident(
     incident: IncidentCreate,
@@ -288,10 +280,6 @@ def update_incident(
     return incident
 
 
-# =======================
-# IOC ENDPOINTS
-# =======================
-
 @router.post("/iocs", response_model=IOCResponse)
 def create_ioc(
     ioc: IOCCreate,
@@ -353,10 +341,6 @@ def get_high_risk_iocs(
     return [IOCResponse.model_validate(i) for i in iocs]
 
 
-# =======================
-# THREAT INTELLIGENCE ENDPOINTS
-# =======================
-
 @router.post("/threat-intelligence", response_model=ThreatIntelligenceResponse)
 def create_threat_intelligence(
     threat: ThreatIntelligenceCreate,
@@ -406,10 +390,6 @@ def get_critical_threats(
     return [ThreatIntelligenceResponse.model_validate(t) for t in threats]
 
 
-# =======================
-# SETTINGS ENDPOINTS
-# =======================
-
 @router.get("/settings", response_model=list[SystemSettingResponse])
 def get_settings(
     db: Session = Depends(get_db),
@@ -445,10 +425,6 @@ def update_setting(
     )
     return setting
 
-
-# =======================
-# AUDIT ENDPOINTS
-# =======================
 
 @router.get("/audit-logs", response_model=dict)
 def get_audit_logs(
