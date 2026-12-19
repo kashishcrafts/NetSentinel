@@ -40,10 +40,14 @@ htmlcov/
 *~
 .DS_Store
 venv/
+.venv/
 env/
 ENV/
 node_modules/
 frontend/node_modules/
+frontend/dist/
+models/
+*.pkl
 
 *.log
 coverage/
