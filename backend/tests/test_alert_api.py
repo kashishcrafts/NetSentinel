@@ -9,7 +9,7 @@ def test_create_alert_endpoint(client, auth_headers):
         "alert_type": "network_anomaly",
         "title": "Suspicious Activity",
         "message": "Detected anomaly",
-        "priority": "HIGH",
+        "priority": "high",
         "severity": "high",
         "anomaly_score": 0.85,
         "risk_score": 75,
@@ -49,7 +49,7 @@ def test_escalate_alert_endpoint(client, auth_headers):
         "alert_type": "test",
         "title": "Test",
         "message": "Test",
-        "priority": "LOW",
+        "priority": "low",
         "severity": "low",
         "anomaly_score": 0.3,
         "risk_score": 20,
@@ -75,7 +75,7 @@ def test_escalate_alert_endpoint(client, auth_headers):
     
     assert response.status_code == 200
     data = response.json()
-    assert data["priority"] == "CRITICAL"
+    assert data["priority"] == "critical"
 
 
 @pytest.mark.integration
