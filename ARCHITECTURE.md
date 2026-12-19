@@ -1,355 +1,75 @@
-# NetSentinel Architecture
+# Architecture
 
-## System Overview
+NetSentinel is a standard three tier web app with a small machine learning sidecar. This page describes the parts and how data moves between them.
 
-NetSentinel is designed as a distributed, scalable cyber defense platform with clear separation of concerns:
+## The big picture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                    CLIENT LAYER                              │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │  React 19 Frontend (TypeScript)                       │   │
-│  │  • Dashboard: Real-time threat metrics                │   │
-│  │  • Alert Management: Create, escalate, assign         │   │
-│  │  • Incident Response: Investigation workflows         │   │
-│  │  • IOC Search: Query indicator reputation             │   │
-│  │  • Threat Hunting: IP, domain, hash analysis          │   │
-│  │  • MITRE Navigator: ATT&CK mapping visualization      │   │
-│  └──────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
-                           ↓ HTTP/WebSocket
-┌─────────────────────────────────────────────────────────────┐
-│                 API GATEWAY LAYER                            │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │  Nginx Reverse Proxy                                 │   │
-│  │  • TLS termination (production)                      │   │
-│  │  • Request routing (/api → Backend, /ws → WS)       │   │
-│  │  • Load balancing                                    │   │
-│  │  • Gzip compression                                  │   │
-│  └──────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
-                           ↓
-┌─────────────────────────────────────────────────────────────┐
-│                APPLICATION LAYER                             │
-│  ┌──────────────────────────────────────────────────────┐   │
-│  │  FastAPI Backend (Async Python)                      │   │
-│  │  REST Endpoints:                                     │   │
-│  │    /api/v1/alerts    - Alert lifecycle mgmt          │   │
-│  │    /api/v1/incidents - Incident response             │   │
-│  │    /api/v1/iocs      - Indicator management          │   │
-│  │    /api/v1/threats   - Threat intelligence           │   │
-│  │    /api/v1/mitre     - MITRE framework               │   │
-│  │    /api/v1/audit-logs- Compliance audit             │   │
-│  │    /api/v1/detection - ML detection pipeline         │   │
-│  │  WebSocket Endpoints:                                │   │
-│  │    /ws/live-threats  - Real-time threat stream       │   │
-│  │    /ws/live-incidents- Active incidents stream       │   │
-│  └──────────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────────┘
-                    ↓                   ↓
-        ┌───────────────────┐  ┌──────────────────┐
-        │  SERVICE LAYER    │  │   ML/DETECTION   │
-        │                   │  │                  │
-        │  Business Logic:  │  │  Feature Extract │
-        │  • AlertService   │  │  Anomaly Detect  │
-        │  • IncidentService│  │  Risk Scoring    │
-        │  • IOCService     │  │  Explainability  │
-        │  • ThreatService  │  │                  │
-        │  • AuditService   │  │  Models:         │
-        │                   │  │  • IsolationFst  │
-        │                   │  │  • StdScaler     │
-        │                   │  │  • [Future: LSTM]
-        └───────────────────┘  └──────────────────┘
-                    ↓                   ↓
-        ┌───────────────────┐  ┌──────────────────┐
-        │  NETWORK SENSOR   │  │  DATA LAYER      │
-        │                   │  │                  │
-        │  Packet Capture:  │  │  ORM Models:     │
-        │  • Normalize      │  │  • Alert         │
-        │  • Aggregate      │  │  • Incident      │
-        │  • Buffer flows   │  │  • IOC           │
-        │                   │  │  • Threat        │
-        │  Flow Data:       │  │  • NetworkFlow   │
-        │  • SrcIP/DstIP    │  │  • AuditLog      │
-        │  • Ports/Proto    │  │  • MitreMapping  │
-        │  • Byte counts    │  │                  │
-        │  • Packet count   │  │  Relationships:  │
-        │                   │  │  • FK references │
-        │                   │  │  • JSON fields   │
-        │                   │  │  • Indexes       │
-        └───────────────────┘  └──────────────────┘
-                    ↓                   ↓
-        ┌───────────────────────────────────────────┐
-        │           PERSISTENCE LAYER                │
-        │                                            │
-        │  PostgreSQL Database:                      │
-        │  • Relational data (alerts, incidents)     │
-        │  • JSON fields (metadata, tags)            │
-        │  • Full-text search indexes                │
-        │  • Foreign key constraints                 │
-        │                                            │
-        │  Redis Cache:                              │
-        │  • Session storage                         │
-        │  • Alert counters                          │
-        │  • Rate limiting                           │
-        │                                            │
-        │  (Optional) Kafka:                         │
-        │  • Stream network flows                    │
-        │  • Event sourcing                          │
-        └───────────────────────────────────────────┘
++---------------------------+
+| React + TypeScript frontend |
+| (Vite, Tailwind, Recharts) |
++-------------+-------------+
+              | HTTP / WebSocket
++-------------v-------------+
+| FastAPI backend            |
+| api/ -> services/ -> models |
++-------------+-------------+
+              | SQLAlchemy
++-------------v-------------+
+| PostgreSQL                 |
++---------------------------+
 ```
 
-## Component Architecture
+The backend is a normal FastAPI application. Middleware adds security headers and reads the JWT when present. Route handlers are thin: they validate input through Pydantic schemas, call a service, and log the action to the audit trail.
 
-### Frontend (frontend/)
-```
-src/
-├── pages/
-│   ├── Login.tsx           - Authentication
-│   ├── Dashboard.tsx       - Main metrics/overview
-│   ├── Alerts.tsx          - Alert list + management
-│   ├── Incidents.tsx       - Incident response
-│   ├── IOCCenter.tsx       - Indicator search
-│   ├── ThreatHunting.tsx   - Proactive hunting
-│   ├── MITRECenter.tsx     - ATT&CK framework
-│   ├── AuditLogs.tsx       - Compliance trail
-│   ├── UserManagement.tsx  - RBAC administration
-│   └── Settings.tsx        - Platform configuration
-├── components/
-│   ├── Sidebar.tsx         - Navigation menu
-│   ├── Navbar.tsx          - Top navigation
-│   ├── ProtectedRoute.tsx  - JWT guard
-│   └── [...charts, tables] - UI components
-├── services/
-│   └── api.ts              - Axios HTTP client
-├── hooks/
-│   └── [custom hooks]
-├── styles/
-│   └── tailwind.config.js  - Cyber theme
-└── App.tsx                 - Router + layout
-```
+## Backend layers
 
-### Backend (backend/)
-```
-├── main.py                 - FastAPI app + router setup
-├── api/
-│   ├── enterprise.py       - Alert, Incident, IOC, Threat endpoints
-│   ├── advanced.py         - MITRE, Hunting, Detection, WebSocket
-│   ├── auth.py             - Login, token endpoints
-│   └── [routers]
-├── services/
-│   ├── alert_service.py    - Alert CRUD + lifecycle
-│   ├── incident_service.py - Incident response
-│   ├── ioc_service.py      - IOC management
-│   ├── threat_intelligence_service.py - Threat tracking
-│   └── audit_service.py    - Compliance logging
-├── ml/
-│   └── detection_engine.py - IsolationForest ensemble
-├── network/
-│   └── sensor.py           - Packet processing + flow aggregation
-├── models/
-│   ├── user.py             - User model
-│   └── extended.py         - Alert, Incident, IOC, Threat models
-├── schemas/
-│   ├── user.py             - User DTOs
-│   └── extended.py         - Pydantic validation schemas
-└── core/
-    ├── database.py         - SQLAlchemy setup + engine
-    └── config.py           - Environment configuration
-```
+- `api/`. Route modules. `users`, `threats`, `alerts`, and `reports` are the original top level routers. `enterprise` and `advanced` add the `/api/v1` surface: incidents, IOCs, threat intelligence, MITRE, detection, audit logs, and the WebSocket streams. Keeping both was a pragmatic choice; a cleanup would fold the original four into the `/api/v1` prefix.
+- `core/`. Configuration, the engine and session factory, JWT and bcrypt helpers, the RBAC permission matrix, and two middleware classes.
+- `services/`. Business logic. Each service owns its queries and mutations and commits its own transaction.
+- `models/` and `schemas/`. SQLAlchemy models and Pydantic schemas. The models mirror the JSON columns the data needs, for example alert metadata.
+- `ml/` and `network/`. Feature extraction, the anomaly detection pipeline, and packet/flow helpers. These are self contained and do not depend on the web layer.
 
-## Data Flow
+## Authentication and authorization
 
-### Alert Creation & Processing
-```
-1. Sensor/API → Packet Data
-   ↓
-2. Network Sensor → Normalize & Aggregate
-   ↓
-3. ML Detection → Feature Extraction → IsolationForest
-   ↓
-4. Risk Scoring → Confidence Calculation → Severity
-   ↓
-5. AlertService → Create Alert in DB
-   ↓
-6. AuditService → Log mutation
-   ↓
-7. WebSocket → Broadcast to connected clients
-   ↓
-8. Frontend → Display in Dashboard/Alerts page
-```
+Login issues two JWTs: a short lived access token and a longer lived refresh token. The refresh token is bound to the user row through a JTI, and logout revokes it.
 
-### Threat Intelligence Enrichment
-```
-1. IOC Ingestion (API or external feed)
-   ↓
-2. IOCService → Deduplication & Storage
-   ↓
-3. ExternalAPI Integration (VirusTotal, AbuseIPDB)
-   ↓
-4. Reputation Update → Risk Score Calculation
-   ↓
-5. ThreatIntelligenceService → Link to threat actors
-   ↓
-6. MitreMapping → Link to ATT&CK techniques
-   ↓
-7. Alert Correlation → Find related alerts
-   ↓
-8. Dashboard Update → Visualization
-```
+Every protected route depends on `get_current_user`, which decodes the access token, loads the user, and rejects missing or expired tokens. Endpoints then check a permission through `require_permission` or a role through `require_role`. Superadmin bypasses the permission matrix; everyone else is checked against the role to permission table in `core/rbac.py`.
 
-## API Response Structure
+A middleware also populates `request.state` with the user id when a valid token is present, which is how the audit logging helpers know who acted.
 
-All endpoints follow standardized response format:
+## The audit trail
 
-### Success Response (200)
-```json
-{
-  "success": true,
-  "data": {...} or [{...}],
-  "timestamp": "2024-01-01T12:00:00Z"
-}
-```
+Almost every write path calls `AuditService.log_from_user`. The audit row stores the actor, the action name, the entity type and id, old and new values when useful, plus the client IP and user agent from the request. There is an API to page through these logs with filters.
 
-### Paginated Response
-```json
-{
-  "success": true,
-  "data": [{...}, {...}],
-  "total": 150,
-  "skip": 0,
-  "limit": 50,
-  "timestamp": "2024-01-01T12:00:00Z"
-}
-```
+## The detection pipeline
 
-### Error Response (4xx/5xx)
-```json
-{
-  "success": false,
-  "error": "Error message",
-  "code": "ERROR_CODE",
-  "timestamp": "2024-01-01T12:00:00Z"
-}
-```
+The endpoint at `POST /api/v1/detection/analyze-flow` runs a flow through three steps:
 
-## Security Architecture
+1. Feature extraction. A flow becomes a small vector: packet count, bytes in each direction, duration, request rate, protocol, port anomaly, and byte ratio.
+2. Anomaly scoring. An Isolation Forest model, wrapped in a scaler pipeline, produces a score.
+3. Risk and explanation. A weighted score combines the anomaly score with reputation and port signals into a 0 to 100 risk score, plus a short text explanation.
 
-### Authentication Flow
-```
-1. User → POST /api/v1/auth/login (email + password)
-   ↓
-2. Backend → Verify credentials against bcrypt hash
-   ↓
-3. Backend → Generate JWT token (HS256)
-   ↓
-4. Client → Store token in localStorage
-   ↓
-5. Client → Include "Authorization: Bearer {token}" in all requests
-   ↓
-6. Backend → Verify token via dependency injection
-   ↓
-7. Extract user_id from token claims
-   ↓
-8. Return 401 if invalid/expired
-```
+The model is not pretrained in this repo. Until you fit one, the engine returns a low default score. See the detection section in the README for the honest caveats.
 
-### Authorization (Role-Based Access Control)
-```
-Roles:
-- Super Admin    → Full access to all endpoints
-- Admin          → Manage users, system config
-- SOC Analyst    → Create/manage alerts, view all data
-- Threat Hunter  → Threat hunting, IOC search
-- Incident Responder → Full incident lifecycle
-- Viewer         → Read-only access
+## Real time updates
 
-Implementation:
-- Middleware checks role in JWT claims
-- Endpoint decorators enforce minimum role
-- Field-level filtering in responses
-```
+Two WebSocket endpoints keep dashboards live:
 
-## Deployment Architecture
+- `/ws/live-threats` emits the open critical alerts every few seconds.
+- `/ws/live-incidents` emits the active incident count.
 
-### Development (Docker Compose)
-```
-Host Machine
-├── Frontend Service (localhost:80)
-│   └── Nginx container
-├── Backend Service (localhost:8001)
-│   └── FastAPI container
-├── PostgreSQL (localhost:5432)
-│   └── DB container
-└── Redis (localhost:6379)
-    └── Cache container
-```
+Both require a Bearer token, sent as a header or query parameter. They poll the database on an interval; that is simple and fine for a demo, but a production SOC would push events instead of polling.
 
-### Production (Kubernetes Ready)
-```
-Load Balancer
-├── Frontend Pods (replicas=3)
-│   └── Nginx + Static files
-├── API Pods (replicas=5)
-│   └── FastAPI + Workers
-├── Database Pods
-│   └── PostgreSQL HA + Replication
-├── Cache Pods
-│   └── Redis Cluster
-└── Message Queue Pods
-    └── Kafka Cluster
-```
+## Deployment layout
 
-## Monitoring & Observability
+Docker Compose defines four services: `postgres`, `redis`, `backend`, and `frontend`. Nginx serves the built frontend and proxies `/api/` and `/ws/` to the backend.
 
-### Metrics Exposed
-- Application: Alert count, incident count, detection accuracy
-- Infrastructure: CPU, memory, disk, network
-- Database: Connection pool, query performance, replication lag
-- API: Request rate, latency, error rate, response size
+Redis is installed and healthy in the compose file, but no application code reads from it yet. It is scaffolding for future caching and rate limiting, not a current dependency. The same is true of the Kafka variables in `.env.example`.
 
-### Logging Strategy
-- Application logs → stdout (container friendly)
-- Access logs → Nginx access.log
-- Error logs → Structured JSON logs with context
-- Audit logs → Database (compliance requirement)
+## Known structural debt
 
-## Performance Considerations
-
-### Caching Strategy
-- Alert summaries cached in Redis (5min TTL)
-- Threat intelligence cached (24hr TTL)
-- User sessions cached
-- Frequently accessed IOCs cached
-
-### Database Optimization
-- Indexes on (status, created_at, user_id, source_ip, destination_ip)
-- Partitioning for large tables (alerts, network_flows)
-- Connection pooling (20 connections default)
-- Query optimization for common filters
-
-### ML Model Performance
-- Feature extraction: ~10ms per flow
-- Anomaly detection: ~50ms batch (100 flows)
-- Risk scoring: ~5ms per alert
-- Ensemble voting: negligible overhead
-
-## Scalability
-
-### Horizontal Scaling
-- Stateless API servers (load balanced)
-- Shared PostgreSQL database
-- Distributed Redis cache
-- Message queue for async jobs
-
-### Vertical Scaling
-- Increase database connection pool
-- Increase ML model batch size
-- Adjust Nginx worker processes
-- Increase backend uvicorn workers
-
-### Future Enhancements
-- Graph database (Neo4j) for relationship analysis
-- Time-series database (InfluxDB) for metrics
-- Document store (Elasticsearch) for logs
-- Message queue (Kafka) for event streaming
+- Two API surfaces with overlapping concepts, as noted above.
+- Schema is created with `Base.metadata.create_all` on startup instead of migrations. Fine for a personal project, wrong for a team.
+- The refresh token model supports one active session per user.
+- Network flow capture is in memory only. There is no packet capture loop running by default.

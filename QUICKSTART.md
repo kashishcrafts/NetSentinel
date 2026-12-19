@@ -1,111 +1,69 @@
-# Quick Start Guide
+# Quick start
 
-Get NetSentinel running in 5 minutes!
+Two ways to run NetSentinel. Docker Compose is the fastest path and spins up everything including PostgreSQL. Local development gives you faster reloads and a setup closer to a normal IDE workflow.
 
-## Option 1: Docker Compose (Recommended)
+## Prerequisites
 
-### Prerequisites
-- Docker Desktop (includes Docker and Docker Compose)
-- 4GB RAM minimum, 8GB recommended
+- Docker and Docker Compose, for the all in one path
+- Python 3.11 or later, and Node.js 20 or later, for local development
+- 4 GB of free RAM is comfortable for the Docker path
 
-### Steps
+## Option 1: Docker Compose
 
-1. **Clone and setup**
 ```bash
-git clone https://github.com/your-org/netsentinel.git
-cd netsentinel
+git clone https://github.com/kashishcrafts/NetSentinel.git
+cd NetSentinel
+cp .env.example .env
+docker compose up -d
+```
+
+Give the services a minute to start and run health checks. Then:
+
+```bash
+# Initialize tables and create the default admin
+docker compose exec backend python init_db.py
+
+# Optional: load demo users, threats, alerts, and incidents
+docker compose exec backend python scripts/seed_data.py
+```
+
+Where things live:
+
+| Service | Address |
+| --- | --- |
+| Frontend | http://localhost |
+| Backend API | http://localhost:8001 |
+| API docs | http://localhost:8001/docs |
+| PostgreSQL | localhost:5432 |
+
+Default login: `admin@netsentinel.io` / `admin123456`.
+
+Stop everything with `docker compose down`. Add `-v` to also drop the database volume.
+
+## Option 2: Local development
+
+### Backend
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+source .venv/bin/activate
+pip install -r requirements.txt
 cp .env.example .env
 ```
 
-2. **Start all services**
-```bash
-docker-compose up -d
-```
-
-Wait 30-60 seconds for all services to start and become healthy.
-
-3. **Initialize database**
-```bash
-docker-compose exec backend python scripts/seed_data.py
-```
-
-4. **Access the platform**
-- **Frontend**: http://localhost
-- **API Docs**: http://localhost:8001/docs
-- **Database**: postgres://localhost:5432 (credentials in .env)
-
-5. **Login with sample credentials**
-```
-Email: admin@netsentinel.io
-Password: admin123
-```
-
-### Verify Everything Works
+Point `DATABASE_URL` in `.env` at your PostgreSQL instance, then:
 
 ```bash
-# Check all containers are running
-docker-compose ps
-
-# View backend logs
-docker-compose logs -f backend
-
-# Test API
-curl http://localhost:8001/health
+python init_db.py
+python run.py
 ```
 
-### Stop services
-```bash
-docker-compose down
-```
+The API serves on `http://localhost:8001`, docs at `http://localhost:8001/docs`.
 
----
+### Frontend
 
-## Option 2: Local Development
-
-### Prerequisites
-- Python 3.11+
-- Node.js 20+
-- PostgreSQL 15 (or use Docker for just DB)
-- Git
-
-### Backend Setup
-
-1. **Create Python virtual environment**
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-2. **Install dependencies**
-```bash
-cd ..
-pip install -r requirements.txt
-```
-
-3. **Setup database**
-```bash
-# Create PostgreSQL database
-createdb netsentinel_db
-
-# Run migrations
-cd backend
-alembic upgrade head
-
-# Seed sample data
-python scripts/seed_data.py
-```
-
-4. **Start backend server**
-```bash
-uvicorn main:app --reload --port 8001
-```
-
-Backend running at: http://localhost:8001
-
-### Frontend Setup
-
-In a new terminal:
+In a second terminal:
 
 ```bash
 cd frontend
@@ -113,132 +71,21 @@ npm install
 npm run dev
 ```
 
-Frontend running at: http://localhost:5173
+The Vite dev server runs on `http://localhost:4173` and proxies API calls to the backend on port 8001.
 
----
+## Verify it works
 
-## Common Tasks
-
-### Add a New User
 ```bash
-# Via API
-curl -X POST http://localhost:8001/api/v1/auth/register \
+curl http://localhost:8001/health
+# {"status":"healthy","database":"connected"}
+
+curl -X POST http://localhost:8001/users/login \
   -H "Content-Type: application/json" \
-  -d '{
-    "email": "newuser@example.com",
-    "password": "password123",
-    "username": "newuser",
-    "role": "SOC Analyst"
-  }'
+  -d '{"email":"admin@netsentinel.io","password":"admin123456"}'
 ```
 
-### View API Documentation
-```
-http://localhost:8001/docs
-```
-Interactive Swagger UI with all endpoints and models.
+## Common problems
 
-### Run Tests
-```bash
-# Backend tests
-cd backend
-pytest tests -v
-
-# Frontend tests
-cd frontend
-npm run test
-```
-
-### View Logs
-```bash
-# Docker logs
-docker-compose logs backend
-docker-compose logs frontend
-
-# Or follow in real-time
-docker-compose logs -f
-```
-
-### Reset Database
-```bash
-# Docker Compose
-docker-compose down -v
-docker-compose up -d
-docker-compose exec backend python scripts/seed_data.py
-```
-
----
-
-## Troubleshooting
-
-### Port Already in Use
-```bash
-# Find process using port
-lsof -i :8001      # backend
-lsof -i :3000      # frontend
-lsof -i :5432      # database
-lsof -i :6379      # redis
-
-# Kill process
-kill -9 <PID>
-```
-
-### Database Connection Error
-```bash
-# Check PostgreSQL is running
-docker-compose ps postgres
-
-# Or for local PostgreSQL
-psql -U netsentinel -d netsentinel_db
-```
-
-### Frontend can't reach backend
-- Ensure backend is running: `curl http://localhost:8001/health`
-- Check CORS settings in backend/main.py
-- Clear browser cache and restart dev server
-
-### Module not found errors
-```bash
-# Reinstall dependencies
-pip install -r requirements.txt --force-reinstall
-
-# Or for frontend
-cd frontend && npm install
-```
-
----
-
-## What's Next?
-
-1. **Explore the Dashboard**: http://localhost
-2. **Review API Docs**: http://localhost:8001/docs
-3. **Create some test alerts**: Use Dashboard or API
-4. **Read ARCHITECTURE.md**: Understand the system design
-5. **Check DEPLOYMENT.md**: Production deployment options
-
----
-
-## Architecture Overview
-
-```
-┌─────────────────────┐
-│  React Frontend     │  http://localhost
-├─────────────────────┤
-│  FastAPI Backend    │  http://localhost:8001
-├─────────────────────┤
-│  PostgreSQL DB      │  localhost:5432
-└─────────────────────┘
-```
-
----
-
-## Support
-
-- 📖 Full Documentation: See DEPLOYMENT.md and ARCHITECTURE.md
-- 🐛 Report Issues: GitHub Issues
-- 💬 Community: GitHub Discussions
-- 📧 Email: support@netsentinel.io
-
----
-
-Happy threat hunting! 🛡️
+- PostgreSQL refuses connections. Check the `DATABASE_URL` in `.env` and that the server is actually running. In Docker, `docker compose ps` should show postgres healthy.
+- The frontend shows network errors. The backend must be on port 8001. If you moved it, update the `baseURL` in `frontend/src/services/api.ts`.
+- `pip install` fails on an old pinned package. You are probably on a very new Python. Use 3.11 or 3.12, or bump the affected pin.
