@@ -9,7 +9,7 @@ function Alerts() {
     const fetchAlerts = async () => {
       try {
         const response = await api.get("/alerts");
-        setAlerts(response.data || []);
+        setAlerts(response.data?.data || []);
       } catch (error) {
         console.error(error);
       }

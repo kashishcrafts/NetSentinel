@@ -13,7 +13,7 @@ function Analytics() {
         const alertsResponse = await api.get("/alerts");
 
         const threats = threatsResponse.data || [];
-        const alerts = alertsResponse.data || [];
+        const alerts = alertsResponse.data?.data || [];
 
         const severityCounts = threats.reduce((acc: any, threat: any) => {
           const key = threat.severity || "unknown";

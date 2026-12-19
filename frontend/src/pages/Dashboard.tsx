@@ -16,7 +16,7 @@ function Dashboard() {
         const reportsResponse = await api.get("/reports");
 
         const threats = threatsResponse.data || [];
-        const alerts = alertsResponse.data || [];
+        const alerts = alertsResponse.data?.data || [];
         const reports = reportsResponse.data || [];
 
         setTotalThreats(threats.length);

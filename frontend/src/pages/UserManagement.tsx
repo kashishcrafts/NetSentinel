@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 
 const ROLES = [
-  { value: "super_admin", label: "Super Admin", color: "red" },
+  { value: "superadmin", label: "Super Admin", color: "red" },
   { value: "admin", label: "Admin", color: "orange" },
-  { value: "soc_analyst", label: "SOC Analyst", color: "blue" },
-  { value: "threat_hunter", label: "Threat Hunter", color: "purple" },
+  { value: "security_analyst", label: "SOC Analyst", color: "blue" },
   { value: "incident_responder", label: "Incident Responder", color: "pink" },
   { value: "viewer", label: "Viewer", color: "gray" },
 ];
@@ -21,7 +20,7 @@ function UserManagement() {
 
   const fetchUsers = async () => {
     try {
-      const response = await api.get("/api/v1/users");
+      const response = await api.get("/users");
       setUsers(response.data.data || []);
     } catch (error) {
       console.error(error);

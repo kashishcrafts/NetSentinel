@@ -50,4 +50,4 @@ function Sidebar() {
   );
 }
 
-export default Sidebar;\n
+export default Sidebar;
