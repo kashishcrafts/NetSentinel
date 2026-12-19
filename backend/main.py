@@ -6,7 +6,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from core.database import engine, Base, SessionLocal
-from core.auth_middleware import SecurityHeadersMiddleware, AuthContextMiddleware
+from core.auth_middleware import security_headers_middleware, auth_context_middleware
 from core.exceptions import (
     http_exception_handler,
     validation_exception_handler,
@@ -42,8 +42,6 @@ app = FastAPI(
     openapi_url="/openapi.json",
 )
 
-app.add_middleware(SecurityHeadersMiddleware)
-app.add_middleware(AuthContextMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -51,6 +49,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.middleware("http")(security_headers_middleware)
+app.middleware("http")(auth_context_middleware)
 
 app.add_exception_handler(Exception, generic_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)

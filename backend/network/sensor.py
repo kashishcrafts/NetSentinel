@@ -100,7 +100,6 @@ class FlowAggregator:
             flow["packets"].append(packet)
             flow["packet_count"] += 1
             flow["bytes_sent"] += packet.get("size", 0)
-            flow["packet_count"] += 1
 
     def get_flow(self, flow_id: str) -> Optional[Dict[str, Any]]:
         """Get flow data."""

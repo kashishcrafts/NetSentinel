@@ -1,8 +1,24 @@
-from sqlalchemy.orm import Session
-from models.extended import Alert, AlertStatus, AlertComment
-from schemas.extended import AlertCreate, AlertUpdate, AlertResponse
-from typing import List, Optional
 from datetime import datetime, timedelta
+from typing import List, Optional
+
+from sqlalchemy.orm import Session
+
+from models.extended import Alert, AlertPriority, AlertStatus, AlertComment
+from schemas.extended import AlertCreate, AlertUpdate
+
+
+def _status_member(value) -> Optional[AlertStatus]:
+    try:
+        return AlertStatus(value)
+    except (ValueError, TypeError):
+        return None
+
+
+def _priority_member(value) -> Optional[AlertPriority]:
+    try:
+        return AlertPriority(value)
+    except (ValueError, TypeError):
+        return None
 
 
 class AlertService:
@@ -12,7 +28,7 @@ class AlertService:
             alert_type=alert.alert_type,
             title=alert.title,
             message=alert.message,
-            priority=alert.priority,
+            priority=_priority_member(alert.priority) or AlertPriority.MEDIUM,
             severity=alert.severity,
             anomaly_score=alert.anomaly_score,
             risk_score=alert.risk_score,
@@ -38,14 +54,18 @@ class AlertService:
         severity: Optional[str] = None,
     ) -> tuple[List[Alert], int]:
         query = db.query(Alert)
-        
-        if status:
-            query = query.filter(Alert.status == status)
-        if priority:
-            query = query.filter(Alert.priority == priority)
+
+        status_member = _status_member(status)
+        if status_member is not None:
+            query = query.filter(Alert.status == status_member)
+
+        priority_member = _priority_member(priority)
+        if priority_member is not None:
+            query = query.filter(Alert.priority == priority_member)
+
         if severity:
             query = query.filter(Alert.severity == severity)
-        
+
         total = query.count()
         alerts = query.order_by(Alert.created_at.desc()).offset(skip).limit(limit).all()
         return alerts, total
@@ -59,11 +79,16 @@ class AlertService:
         alert = db.query(Alert).filter(Alert.id == alert_id).first()
         if not alert:
             return None
-        
-        update_data = update.dict(exclude_unset=True)
+
+        update_data = update.model_dump(exclude_unset=True)
+        if "status" in update_data:
+            update_data["status"] = _status_member(update_data["status"]) or alert.status
+        if "priority" in update_data:
+            update_data["priority"] = _priority_member(update_data["priority"]) or alert.priority
+
         for key, value in update_data.items():
             setattr(alert, key, value)
-        
+
         alert.updated_at = datetime.utcnow()
         db.commit()
         db.refresh(alert)
@@ -74,7 +99,7 @@ class AlertService:
         alert = db.query(Alert).filter(Alert.id == alert_id).first()
         if not alert:
             return None
-        
+
         alert.assigned_to = user_id
         alert.status = AlertStatus.ASSIGNED
         alert.updated_at = datetime.utcnow()
@@ -87,9 +112,9 @@ class AlertService:
         alert = db.query(Alert).filter(Alert.id == alert_id).first()
         if not alert:
             return None
-        
+
         alert.status = AlertStatus.ESCALATED
-        alert.priority = "critical"
+        alert.priority = AlertPriority.CRITICAL
         alert.updated_at = datetime.utcnow()
         db.commit()
         db.refresh(alert)
@@ -100,7 +125,7 @@ class AlertService:
         alert = db.query(Alert).filter(Alert.id == alert_id).first()
         if not alert:
             return None
-        
+
         alert.status = AlertStatus.RESOLVED
         alert.updated_at = datetime.utcnow()
         db.commit()
@@ -112,7 +137,7 @@ class AlertService:
         alert = db.query(Alert).filter(Alert.id == alert_id).first()
         if not alert:
             return None
-        
+
         alert.is_read = True
         db.commit()
         db.refresh(alert)
@@ -128,11 +153,20 @@ class AlertService:
 
     @staticmethod
     def get_alert_comments(db: Session, alert_id: int) -> List[AlertComment]:
-        return db.query(AlertComment).filter(AlertComment.alert_id == alert_id).order_by(AlertComment.created_at).all()
+        return (
+            db.query(AlertComment)
+            .filter(AlertComment.alert_id == alert_id)
+            .order_by(AlertComment.created_at)
+            .all()
+        )
 
     @staticmethod
     def get_critical_alerts_count(db: Session) -> int:
-        return db.query(Alert).filter(Alert.priority == "critical", Alert.status == AlertStatus.OPEN).count()
+        return (
+            db.query(Alert)
+            .filter(Alert.priority == AlertPriority.CRITICAL, Alert.status == AlertStatus.OPEN)
+            .count()
+        )
 
     @staticmethod
     def get_open_alerts_count(db: Session) -> int:
@@ -140,12 +174,22 @@ class AlertService:
 
     @staticmethod
     def get_alerts_by_severity(db: Session, severity: str) -> List[Alert]:
-        return db.query(Alert).filter(Alert.severity == severity).order_by(Alert.created_at.desc()).all()
+        return (
+            db.query(Alert)
+            .filter(Alert.severity == severity)
+            .order_by(Alert.created_at.desc())
+            .all()
+        )
 
     @staticmethod
     def get_recent_alerts(db: Session, hours: int = 24) -> List[Alert]:
         time_threshold = datetime.utcnow() - timedelta(hours=hours)
-        return db.query(Alert).filter(Alert.created_at >= time_threshold).order_by(Alert.created_at.desc()).all()
+        return (
+            db.query(Alert)
+            .filter(Alert.created_at >= time_threshold)
+            .order_by(Alert.created_at.desc())
+            .all()
+        )
 
     @staticmethod
     def delete_alert(db: Session, alert_id: int) -> bool:

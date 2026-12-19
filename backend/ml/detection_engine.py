@@ -114,14 +114,11 @@ class AnomalyDetectionEngine:
 
     def train(self, X: np.ndarray, y: Optional[np.ndarray] = None):
         """Train the anomaly detection models."""
-        try:
-            self.isolation_forest.fit(X)
-            self.scaler.fit(X)
-            self.is_trained = True
-            os.makedirs("models", exist_ok=True)
-            joblib.dump(self, self.model_path)
-        except Exception as e:
-            print(f"Error training anomaly detector: {e}")
+        self.isolation_forest.fit(X)
+        self.scaler.fit(X)
+        self.is_trained = True
+        os.makedirs("models", exist_ok=True)
+        joblib.dump(self, self.model_path)
 
     def detect_anomaly(self, features: Dict[str, float]) -> Tuple[float, str]:
         """
@@ -130,37 +127,33 @@ class AnomalyDetectionEngine:
         """
         if not self.is_trained:
             return 0.0, "low"
-        
-        try:
-            feature_array = np.array(list(features.values())).reshape(1, -1)
-            
-            # Isolation Forest score
-            if_score = self.isolation_forest.predict(feature_array)[0]
-            
-            # Calculate statistical anomaly score
-            scaled_features = self.scaler.transform(feature_array)
-            statistical_score = np.abs(scaled_features).mean()
-            
-            # Ensemble score
-            anomaly_score = (abs(if_score) + statistical_score) / 2
-            
-            # Normalize to 0-1
-            anomaly_score = min(1.0, max(0.0, anomaly_score))
-            
-            # Determine severity
-            if anomaly_score > 0.8:
-                severity = "critical"
-            elif anomaly_score > 0.6:
-                severity = "high"
-            elif anomaly_score > 0.4:
-                severity = "medium"
-            else:
-                severity = "low"
-            
-            return anomaly_score, severity
-        except Exception as e:
-            print(f"Error detecting anomaly: {e}")
-            return 0.0, "low"
+
+        feature_array = np.array(list(features.values())).reshape(1, -1)
+
+        # Isolation Forest score
+        if_score = self.isolation_forest.predict(feature_array)[0]
+
+        # Calculate statistical anomaly score
+        scaled_features = self.scaler.transform(feature_array)
+        statistical_score = np.abs(scaled_features).mean()
+
+        # Ensemble score
+        anomaly_score = (abs(if_score) + statistical_score) / 2
+
+        # Normalize to 0-1
+        anomaly_score = min(1.0, max(0.0, anomaly_score))
+
+        # Determine severity
+        if anomaly_score > 0.8:
+            severity = "critical"
+        elif anomaly_score > 0.6:
+            severity = "high"
+        elif anomaly_score > 0.4:
+            severity = "medium"
+        else:
+            severity = "low"
+
+        return anomaly_score, severity
 
     @staticmethod
     def load(model_path: str = "models/anomaly_detector.pkl"):

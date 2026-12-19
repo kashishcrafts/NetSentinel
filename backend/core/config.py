@@ -13,7 +13,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
 REFRESH_TOKEN_EXPIRE_DAYS = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS", "7"))
 
 # Admin Configuration
-ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@netsentinel.local")
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "admin@netsentinel.io")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123456")
 
 # Public routes that do not require authentication

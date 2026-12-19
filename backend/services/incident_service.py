@@ -1,8 +1,17 @@
+from datetime import datetime
+from typing import List, Optional
+
 from sqlalchemy.orm import Session
+
 from models.extended import Incident, IncidentStatus, IncidentComment
 from schemas.extended import IncidentCreate, IncidentUpdate
-from typing import List, Optional
-from datetime import datetime
+
+
+def _status_member(value) -> Optional[IncidentStatus]:
+    try:
+        return IncidentStatus(value)
+    except (ValueError, TypeError):
+        return None
 
 
 class IncidentService:
@@ -28,10 +37,11 @@ class IncidentService:
         status: Optional[str] = None,
     ) -> tuple[List[Incident], int]:
         query = db.query(Incident)
-        
-        if status:
-            query = query.filter(Incident.status == status)
-        
+
+        status_member = _status_member(status)
+        if status_member is not None:
+            query = query.filter(Incident.status == status_member)
+
         total = query.count()
         incidents = query.order_by(Incident.created_at.desc()).offset(skip).limit(limit).all()
         return incidents, total
@@ -45,11 +55,14 @@ class IncidentService:
         incident = db.query(Incident).filter(Incident.id == incident_id).first()
         if not incident:
             return None
-        
-        update_data = update.dict(exclude_unset=True)
+
+        update_data = update.model_dump(exclude_unset=True)
+        if "status" in update_data:
+            update_data["status"] = _status_member(update_data["status"]) or incident.status
+
         for key, value in update_data.items():
             setattr(incident, key, value)
-        
+
         incident.updated_at = datetime.utcnow()
         db.commit()
         db.refresh(incident)
@@ -65,17 +78,29 @@ class IncidentService:
 
     @staticmethod
     def get_incident_comments(db: Session, incident_id: int) -> List[IncidentComment]:
-        return db.query(IncidentComment).filter(IncidentComment.incident_id == incident_id).order_by(IncidentComment.created_at).all()
+        return (
+            db.query(IncidentComment)
+            .filter(IncidentComment.incident_id == incident_id)
+            .order_by(IncidentComment.created_at)
+            .all()
+        )
 
     @staticmethod
     def get_active_incidents_count(db: Session) -> int:
-        return db.query(Incident).filter(
-            Incident.status.in_([IncidentStatus.NEW, IncidentStatus.INVESTIGATING, IncidentStatus.CONTAINMENT])
-        ).count()
+        return (
+            db.query(Incident)
+            .filter(
+                Incident.status.in_(
+                    [IncidentStatus.NEW, IncidentStatus.INVESTIGATING, IncidentStatus.CONTAINMENT]
+                )
+            )
+            .count()
+        )
 
     @staticmethod
     def link_alert_to_incident(db: Session, incident_id: int, alert_id: int):
         from models.extended import Alert
+
         alert = db.query(Alert).filter(Alert.id == alert_id).first()
         if alert:
             alert.incident_id = incident_id
@@ -84,6 +109,7 @@ class IncidentService:
     @staticmethod
     def unlink_alert_from_incident(db: Session, alert_id: int):
         from models.extended import Alert
+
         alert = db.query(Alert).filter(Alert.id == alert_id).first()
         if alert:
             alert.incident_id = None
