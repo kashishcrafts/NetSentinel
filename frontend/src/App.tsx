@@ -22,12 +22,12 @@ function App() {
   const isLoginRoute = location.pathname === "/login";
 
   return (
-    <div className="min-h-screen bg-cyber-900 text-slate-100">
+    <div className="min-h-screen">
       <div className="flex flex-col lg:flex-row">
         {!isLoginRoute && <Sidebar />}
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           {!isLoginRoute && <Navbar />}
-          <main className="p-4 lg:p-6">
+          <main className="p-4 lg:p-10">
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

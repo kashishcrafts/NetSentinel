@@ -38,10 +38,10 @@ function Dashboard() {
         <p className="mt-2 text-slate-400">Live overview of threats, alerts, and reports.</p>
       </div>
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <DashboardCard label="Total Threats" value={totalThreats} icon="🛡️" accent="bg-cyan-300" />
-        <DashboardCard label="Open Alerts" value={openAlerts} icon="🚨" accent="bg-rose-300" />
-        <DashboardCard label="Reports Generated" value={reportsGenerated} icon="📊" accent="bg-emerald-300" />
-        <DashboardCard label="Critical Threats" value={criticalThreats} icon="🔥" accent="bg-orange-300" />
+        <DashboardCard label="Total threats" value={totalThreats} />
+        <DashboardCard label="Open alerts" value={openAlerts} />
+        <DashboardCard label="Reports generated" value={reportsGenerated} />
+        <DashboardCard label="Critical threats" value={criticalThreats} />
       </div>
     </div>
   );

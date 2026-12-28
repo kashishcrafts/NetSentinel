@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource/redaction": "^6.0.0",
     "axios": "^1.7.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

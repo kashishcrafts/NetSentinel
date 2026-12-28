@@ -62,11 +62,11 @@ function Analytics() {
               <PieChart>
                 <Pie data={severityData} dataKey="value" nameKey="name" innerRadius={60} outerRadius={100} paddingAngle={3}>
                   {severityData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={["#22d3ee", "#38bdf8", "#f97316", "#ef4444"][index % 4]} />
+                    <Cell key={`cell-${index}`} fill={["#ffc27a", "#ff6a2b", "#8fb0ff", "#f5f7ff"][index % 4]} />
                   ))}
                 </Pie>
                 <Legend verticalAlign="bottom" height={36} />
-                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderRadius: 14, border: "1px solid #334155" }} itemStyle={{ color: "#f8fafc" }} />
+                <Tooltip contentStyle={{ backgroundColor: "#131a45", borderRadius: 14, border: "1px solid #4a558c" }} itemStyle={{ color: "#f8fafc" }} />
               </PieChart>
             </ResponsiveContainer>
           </div>
@@ -76,13 +76,13 @@ function Analytics() {
           <div className="mt-6 h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={alertData} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="name" stroke="#94a3b8" />
-                <YAxis stroke="#94a3b8" />
-                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderRadius: 14, border: "1px solid #334155" }} itemStyle={{ color: "#f8fafc" }} />
-                <Bar dataKey="count" fill="#38bdf8">
+                <CartesianGrid strokeDasharray="3 3" stroke="#3a4478" />
+                <XAxis dataKey="name" stroke="#c9d2f0" />
+                <YAxis stroke="#c9d2f0" />
+                <Tooltip contentStyle={{ backgroundColor: "#131a45", borderRadius: 14, border: "1px solid #4a558c" }} itemStyle={{ color: "#f8fafc" }} />
+                <Bar dataKey="count" fill="#ffc27a">
                   {alertData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={["#38bdf8", "#0ea5e9", "#8b5cf6", "#f43f5e"][index % 4]} />
+                    <Cell key={`cell-${index}`} fill={["#ffc27a", "#ff6a2b", "#8fb0ff", "#f5f7ff"][index % 4]} />
                   ))}
                 </Bar>
               </BarChart>

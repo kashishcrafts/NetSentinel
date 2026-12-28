@@ -48,7 +48,7 @@ function ThreatHunting() {
                 searchType === type ? "bg-cyan-600 text-white" : "border border-cyber-700 text-slate-400 hover:text-white"
               }`}
             >
-              {type === "ip" ? "🔍 IP Address" : type === "domain" ? "🌐 Domain" : "🔗 File Hash"}
+              {type === "ip" ? "IP Address" : type === "domain" ? "Domain" : "File Hash"}
             </button>
           ))}
         </div>
@@ -139,7 +139,7 @@ function ThreatHunting() {
                 <div>
                   {results.found ? (
                     <div className="space-y-3 rounded border border-red-700 bg-red-900/20 p-4">
-                      <p className="text-red-400 font-semibold">⚠️ Hash found in malware database!</p>
+                      <p className="text-red-400 font-semibold">Hash found in malware database!</p>
                       <div className="space-y-2 text-sm text-slate-300">
                         <p>
                           <span className="text-slate-400">Risk Score:</span> <span className="text-orange-300 font-bold">{results.risk_score}</span>
@@ -155,7 +155,7 @@ function ThreatHunting() {
                       </div>
                     </div>
                   ) : (
-                    <p className="text-emerald-400">✓ Hash not found in database</p>
+                    <p className="text-emerald-400">Hash not found in database</p>
                   )}
                 </div>
               )}

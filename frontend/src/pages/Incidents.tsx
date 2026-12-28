@@ -69,10 +69,10 @@ function IncidentManagement() {
               <PieChart>
                 <Pie data={statusData} dataKey="value" nameKey="name" innerRadius={60} outerRadius={100} paddingAngle={3}>
                   {statusData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={["#22d3ee", "#f59e0b", "#ef4444", "#10b981"][index % 4]} />
+                    <Cell key={`cell-${index}`} fill={["#ffc27a", "#ff6a2b", "#8fb0ff", "#f5f7ff"][index % 4]} />
                   ))}
                 </Pie>
-                <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderRadius: 14, border: "1px solid #334155" }} itemStyle={{ color: "#f8fafc" }} />
+                <Tooltip contentStyle={{ backgroundColor: "#131a45", borderRadius: 14, border: "1px solid #4a558c" }} itemStyle={{ color: "#f8fafc" }} />
                 <Legend verticalAlign="bottom" height={36} />
               </PieChart>
             </ResponsiveContainer>

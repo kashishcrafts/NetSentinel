@@ -1,47 +1,40 @@
 import { NavLink } from "react-router-dom";
 
 const navItems = [
-  { label: "Dashboard", path: "/", icon: "📊" },
-  { label: "Threats", path: "/threats", icon: "🛡️" },
-  { label: "Alerts", path: "/alerts", icon: "🚨" },
-  { label: "Incidents", path: "/incidents", icon: "🔴" },
-  { label: "Reports", path: "/reports", icon: "📋" },
-  { label: "Analytics", path: "/analytics", icon: "📈" },
-  { label: "Threat Intelligence", path: "/threat-intelligence", icon: "🎯" },
-  { label: "IOC Center", path: "/ioc-center", icon: "🔍" },
-  { label: "Threat Hunting", path: "/threat-hunting", icon: "🦅" },
-  { label: "MITRE ATT&CK", path: "/mitre", icon: "🗂️" },
-  { label: "Audit Logs", path: "/audit-logs", icon: "📝" },
-  { label: "User Management", path: "/users", icon: "👥" },
-  { label: "Settings", path: "/settings", icon: "⚙️" },
+  { label: "Dashboard", path: "/" },
+  { label: "Threats", path: "/threats" },
+  { label: "Alerts", path: "/alerts" },
+  { label: "Incidents", path: "/incidents" },
+  { label: "Reports", path: "/reports" },
+  { label: "Analytics", path: "/analytics" },
+  { label: "Threat Intelligence", path: "/threat-intelligence" },
+  { label: "IOC Center", path: "/ioc-center" },
+  { label: "Threat Hunting", path: "/threat-hunting" },
+  { label: "MITRE ATT&CK", path: "/mitre" },
+  { label: "Audit Logs", path: "/audit-logs" },
+  { label: "User Management", path: "/users" },
+  { label: "Settings", path: "/settings" },
 ];
 
 function Sidebar() {
   return (
-    <aside className="h-screen w-full border-b border-cyber-700 bg-cyber-900 lg:w-80 lg:border-r lg:border-b-0 overflow-y-auto">
-      <div className="mx-auto flex max-w-7xl flex-col px-4 py-6 sm:px-6">
-        <div className="mb-8 flex items-center gap-3">
-          <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 shadow-glow" />
-          <div>
-            <p className="text-sm uppercase tracking-[0.3em] text-cyan-300 font-bold">NetSentinel</p>
-            <p className="text-xs text-slate-500">Enterprise SOC</p>
-          </div>
-        </div>
-        <nav className="space-y-1 flex-1">
+    <aside className="w-full overflow-y-auto border-b border-cyber-700 bg-cyber-800 lg:sticky lg:top-0 lg:h-screen lg:w-72 lg:shrink-0 lg:border-b-0 lg:border-r">
+      <div className="flex flex-col px-4 py-6 sm:px-6">
+        <p className="mb-8 px-4 font-display text-3xl leading-none">NetSentinel</p>
+        <nav className="flex flex-wrap gap-1 lg:block lg:space-y-1">
           {navItems.map((item) => (
             <NavLink
               to={item.path}
               key={item.label}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-2xl px-4 py-2.5 text-sm font-medium transition ${
+                `block rounded-full px-4 py-2 transition ${
                   isActive
-                    ? "bg-cyber-700 text-cyan-200 shadow-glow"
-                    : "text-slate-300 hover:bg-cyber-800 hover:text-white"
+                    ? "bg-cyan-400"
+                    : "text-slate-300 hover:bg-cyber-700 hover:text-white"
                 }`
               }
             >
-              <span className="text-lg">{item.icon}</span>
-              <span>{item.label}</span>
+              {item.label}
             </NavLink>
           ))}
         </nav>

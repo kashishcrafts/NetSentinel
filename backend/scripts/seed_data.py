@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from models.threat import Threat
 from models.user import User
 from models.extended import (
     Alert,
@@ -42,6 +43,7 @@ def seed_database() -> None:
         session.query(Alert).delete()
         session.query(Incident).delete()
         session.query(IOC).delete()
+        session.query(Threat).delete()
         session.query(ThreatIntelligence).delete()
         session.query(User).delete()
         session.commit()
@@ -103,6 +105,23 @@ def seed_database() -> None:
         session.commit()
         print(f"Created {len(threats)} threat intelligence records")
 
+        # Alerts point at detected threats, not at the intelligence records above.
+        detected = [
+            Threat(threat_name="LokiBot Trojan", threat_type="malware", severity="critical",
+                   description="Outbound traffic matching a known trojan",
+                   source_ip="192.168.1.50", destination_ip="203.0.113.45", protocol="HTTPS",
+                   confidence_score=0.92, detected_at=now - timedelta(hours=2),
+                   created_by=users[0].id),
+            Threat(threat_name="Emotet Banking Malware", threat_type="malware", severity="high",
+                   description="File signature matched on one host",
+                   source_ip="192.168.1.102", destination_ip="10.0.0.5", protocol="TCP",
+                   confidence_score=0.9, detected_at=now - timedelta(hours=1),
+                   created_by=users[0].id),
+        ]
+        session.add_all(detected)
+        session.commit()
+        print(f"Created {len(detected)} detected threats")
+
         iocs = [
             IOC(ioc_type=IOCType.IP, value="192.168.1.100",
                 description="Suspicious internal host", reputation=0.85,
@@ -135,7 +154,7 @@ def seed_database() -> None:
                 source_ip="192.168.1.50",
                 destination_ip="203.0.113.45",
                 protocol="HTTPS",
-                threat_id=threats[0].id,
+                threat_id=detected[0].id,
                 record_metadata={"port": 443, "bytes_transferred": 5000000},
             ),
             Alert(
@@ -167,7 +186,7 @@ def seed_database() -> None:
                 source_ip="192.168.1.102",
                 destination_ip="10.0.0.5",
                 protocol="TCP",
-                threat_id=threats[2].id,
+                threat_id=detected[1].id,
                 record_metadata={"signature": "Emotet.A",
                                 "hash": "5d41402abc4b2a76b9719d911017c592"},
             ),
